@@ -10,6 +10,45 @@ import 'package:path/path.dart' as p;
 import 'package:mime/mime.dart' as m;
 
 class UploadApi {
+  /// Uploads raw image bytes and returns the public URL only after a successful PUT.
+  Future<String> uploadFamilyImage(Uint8List bytes) async {
+    final response = await DioClient.handelPostWithToken(
+      '/file/family/image',
+      {},
+    );
+    final body = response.data;
+    if (body is! Map || body['code'] != '0000') {
+      final message = body is Map ? body['message'] : null;
+      throw Exception(
+        message is String && message.isNotEmpty ? message : '無法取得家族圖片上傳網址',
+      );
+    }
+
+    final data = body['data'];
+    final signedUrl = data is Map ? data['signedUrl'] : null;
+    final publicUrl = data is Map ? data['publicUrl'] : null;
+    final uri = signedUrl is String ? Uri.tryParse(signedUrl) : null;
+    final publicUri = publicUrl is String ? Uri.tryParse(publicUrl) : null;
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        publicUri == null ||
+        publicUri.scheme != 'https' ||
+        publicUri.host.isEmpty) {
+      throw Exception('家族圖片上傳網址無效');
+    }
+
+    final upload = await http.put(
+      uri,
+      headers: {'Content-Type': 'application/octet-stream'},
+      body: bytes,
+    );
+    if (upload.statusCode < 200 || upload.statusCode >= 300) {
+      throw Exception('家族圖片上傳失敗：${upload.statusCode}');
+    }
+    return publicUrl as String;
+  }
+
   Future<UploadStoryContentResponse> uploadStoryContent(
     String filename,
     Uint8List bytes, {

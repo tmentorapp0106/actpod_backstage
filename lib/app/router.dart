@@ -1,6 +1,7 @@
 import 'package:actpod_studio/api/response/story_response/batch_get_user_stories.dart';
 import 'package:actpod_studio/features/create_story/create_story.dart';
 import 'package:actpod_studio/features/donation/donation.dart';
+import 'package:actpod_studio/features/family/family_page.dart';
 import 'package:actpod_studio/features/interactive_managment/interactive_managment.dart';
 import 'package:actpod_studio/features/live_host/live_host.dart';
 import 'package:actpod_studio/features/login_page.dart';
@@ -25,6 +26,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(path: '/family', builder: (context, state) => const FamilyPage()),
       GoRoute(
         path: '/dashboard',
         pageBuilder: (context, state) => CustomTransitionPage(

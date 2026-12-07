@@ -7,8 +7,7 @@ import 'package:http/http.dart' as http;
 String userId = '';
 
 class DioClient {
-  static const String _baseUrl =
-      'https://apiv1.actpodapp.com';
+  static const String _baseUrl = 'https://gateway-1033518616359.asia-east1.run.app';
   static const Duration _timeout = Duration(seconds: 20);
 
   static Dio get instance => Dio(BaseOptions(baseUrl: _baseUrl));
@@ -40,6 +39,13 @@ class DioClient {
     );
   }
 
+  static Future<Response> handelPatchWithToken(
+    String path,
+    Map<String, dynamic> data,
+  ) {
+    return _request(method: 'PATCH', path: path, data: data, withToken: true);
+  }
+
   static Future<Response> _request({
     required String method,
     required String path,
@@ -59,6 +65,14 @@ class DioClient {
     if (method == 'POST') {
       rawResponse = await http
           .post(
+            uri,
+            headers: headers,
+            body: jsonEncode(data ?? const <String, dynamic>{}),
+          )
+          .timeout(_timeout);
+    } else if (method == 'PATCH') {
+      rawResponse = await http
+          .patch(
             uri,
             headers: headers,
             body: jsonEncode(data ?? const <String, dynamic>{}),
