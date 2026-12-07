@@ -8,6 +8,7 @@ import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 Map<String, dynamic> _map(dynamic value) =>
     value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
@@ -146,6 +147,15 @@ class _FamilyPageState extends State<FamilyPage> {
                 ).textTheme.bodyMedium?.copyWith(color: Colors.black54),
               ),
               const SizedBox(height: 24),
+              Align(
+                alignment: Alignment.centerRight,
+                child: OutlinedButton.icon(
+                  onPressed: () => context.go('/family/contracts'),
+                  icon: const Icon(Icons.description_outlined),
+                  label: const Text('合約管理'),
+                ),
+              ),
+              const SizedBox(height: 16),
               if (_loading)
                 const Center(
                   child: Padding(

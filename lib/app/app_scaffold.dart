@@ -80,7 +80,11 @@ class _SideNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final location = GoRouterState.of(context).uri.toString();
+    // Imperatively pushed pages do not have their own GoRouterState, but they
+    // still belong to the current GoRouter location.
+    final location = GoRouter.of(
+      context,
+    ).routerDelegate.currentConfiguration.uri.toString();
 
     final items = [
       // _NavItem('故事館', Icons.auto_graph_rounded, '/stories'),
