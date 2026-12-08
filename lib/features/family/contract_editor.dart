@@ -2,7 +2,6 @@ import 'package:actpod_studio/features/family/share_input.dart';
 import 'package:actpod_studio/features/family/contract_display.dart';
 import 'package:actpod_studio/api/family_api.dart';
 import 'package:actpod_studio/api/family_contract_api.dart';
-import 'package:actpod_studio/app/app_scaffold.dart';
 import 'package:actpod_studio/features/family/contracts_page.dart';
 import 'package:flutter/material.dart';
 
@@ -272,196 +271,192 @@ class _ContractEditorState extends State<ContractEditor> {
     final agentExists = _agents.any((m) => m['userId'] == _agentId);
     return PopScope(
       canPop: !_busy,
-      child: AppScaffold(
-        title: 'ActPod 後台',
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 800),
-            child: ListView(
-              children: [
-                Row(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 800),
+          child: ListView(
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: _busy ? null : () => Navigator.pop(context),
+                    icon: const Icon(Icons.arrow_back),
+                  ),
+                  Text(
+                    _editing ? '修改合約草稿' : '建立合約草稿',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (_loading)
+                const Center(child: CircularProgressIndicator())
+              else if (_loadError != null)
+                Column(
                   children: [
-                    IconButton(
-                      onPressed: _busy ? null : () => Navigator.pop(context),
-                      icon: const Icon(Icons.arrow_back),
-                    ),
-                    Text(
-                      _editing ? '修改合約草稿' : '建立合約草稿',
-                      style: Theme.of(context).textTheme.headlineSmall,
+                    Text('無法載入成員：$_loadError'),
+                    TextButton(
+                      onPressed: _loadMembers,
+                      child: const Text('重新載入'),
                     ),
                   ],
-                ),
-                const SizedBox(height: 16),
-                if (_loading)
-                  const Center(child: CircularProgressIndicator())
-                else if (_loadError != null)
-                  Column(
-                    children: [
-                      Text('無法載入成員：$_loadError'),
-                      TextButton(
-                        onPressed: _loadMembers,
-                        child: const Text('重新載入'),
-                      ),
-                    ],
-                  )
-                else
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Form(
-                        key: _form,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (_memberId != null && !memberExists)
-                              const Text('原創作者已不在有效成員名單，請重新選擇。'),
+                )
+              else
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Form(
+                      key: _form,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (_memberId != null && !memberExists)
+                            const Text('原創作者已不在有效成員名單，請重新選擇。'),
+                          DropdownButtonFormField<String>(
+                            initialValue: memberExists ? _memberId : null,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: '創作者 *',
+                            ),
+                            items: [
+                              for (final member in _members)
+                                DropdownMenuItem(
+                                  value: member['id'] as String,
+                                  child: Text(
+                                    _label(member),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: _busy
+                                ? null
+                                : (v) => setState(() => _memberId = v),
+                            validator: (v) => v == null ? '請選擇創作者' : null,
+                          ),
+                          const SizedBox(height: 16),
+                          if (widget.role == 'agent')
+                            Text('負責經紀：${widget.userId}（本人）')
+                          else ...[
+                            if (_agentId != null && !agentExists)
+                              const Text('原經紀已不在有效名單，請重新選擇。'),
                             DropdownButtonFormField<String>(
-                              initialValue: memberExists ? _memberId : null,
+                              initialValue: agentExists ? _agentId : null,
                               isExpanded: true,
                               decoration: const InputDecoration(
-                                labelText: '創作者 *',
+                                labelText: '負責經紀 *',
                               ),
                               items: [
-                                for (final member in _members)
+                                for (final agent in _agents)
                                   DropdownMenuItem(
-                                    value: member['id'] as String,
+                                    value: agent['userId'] as String,
                                     child: Text(
-                                      _label(member),
+                                      _label(agent),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                               ],
                               onChanged: _busy
                                   ? null
-                                  : (v) => setState(() => _memberId = v),
-                              validator: (v) => v == null ? '請選擇創作者' : null,
-                            ),
-                            const SizedBox(height: 16),
-                            if (widget.role == 'agent')
-                              Text('負責經紀：${widget.userId}（本人）')
-                            else ...[
-                              if (_agentId != null && !agentExists)
-                                const Text('原經紀已不在有效名單，請重新選擇。'),
-                              DropdownButtonFormField<String>(
-                                initialValue: agentExists ? _agentId : null,
-                                isExpanded: true,
-                                decoration: const InputDecoration(
-                                  labelText: '負責經紀 *',
-                                ),
-                                items: [
-                                  for (final agent in _agents)
-                                    DropdownMenuItem(
-                                      value: agent['userId'] as String,
-                                      child: Text(
-                                        _label(agent),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                ],
-                                onChanged: _busy
-                                    ? null
-                                    : (v) => setState(() => _agentId = v),
-                                validator: (v) => v == null ? '請選擇經紀' : null,
-                              ),
-                            ],
-                            const SizedBox(height: 16),
-                            TextFormField(
-                              controller: _title,
-                              enabled: !_busy,
-                              decoration: const InputDecoration(
-                                labelText: '合約名稱 *',
-                              ),
-                              validator: (v) =>
-                                  (v ?? '').trim().isEmpty ? '請輸入合約名稱' : null,
-                            ),
-                            const SizedBox(height: 16),
-                            TextFormField(
-                              controller: _terms,
-                              enabled: !_busy,
-                              minLines: 6,
-                              maxLines: 15,
-                              decoration: const InputDecoration(
-                                labelText: '合約條款 *',
-                                alignLabelWithHint: true,
-                              ),
-                              validator: (v) =>
-                                  (v ?? '').trim().isEmpty ? '請輸入合約條款' : null,
-                            ),
-                            const SizedBox(height: 16),
-                            ShareInput(
-                              controller: _share,
-                              enabled: !_busy,
-                              validator: (v) => _bps(v ?? '') == null
-                                  ? '請輸入 0～100 之間、最多兩位小數的比例'
-                                  : null,
-                            ),
-                            const SizedBox(height: 16),
-                            TextFormField(
-                              controller: _from,
-                              enabled: !_busy,
-                              decoration: InputDecoration(
-                                labelText: '開始時間 *（台北時間）',
-                                hintText: 'YYYY-MM-DD HH:mm',
-                                suffixIcon: IconButton(
-                                  onPressed: _busy ? null : () => _pick(_from),
-                                  icon: const Icon(Icons.calendar_today),
-                                ),
-                              ),
-                              validator: (v) => _parse(v ?? '') == null
-                                  ? '請輸入正確的日期與時間'
-                                  : null,
-                            ),
-                            const SizedBox(height: 16),
-                            TextFormField(
-                              controller: _until,
-                              enabled: !_busy,
-                              decoration: InputDecoration(
-                                labelText: '結束時間（選填，台北時間）',
-                                hintText: 'YYYY-MM-DD HH:mm',
-                                suffixIcon: IconButton(
-                                  onPressed: _busy ? null : () => _pick(_until),
-                                  icon: const Icon(Icons.calendar_today),
-                                ),
-                              ),
-                              validator: (v) =>
-                                  (v ?? '').trim().isNotEmpty &&
-                                      _parse(v!) == null
-                                  ? '請輸入正確的日期與時間'
-                                  : null,
-                            ),
-                            if (_error != null)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 16),
-                                child: Text(
-                                  _error!,
-                                  style: TextStyle(
-                                    color: Theme.of(context).colorScheme.error,
-                                  ),
-                                ),
-                              ),
-                            const SizedBox(height: 24),
-                            Wrap(
-                              spacing: 12,
-                              children: [
-                                OutlinedButton(
-                                  onPressed: _busy
-                                      ? null
-                                      : () => Navigator.pop(context),
-                                  child: const Text('取消'),
-                                ),
-                                FilledButton(
-                                  onPressed: _busy ? null : _save,
-                                  child: Text(_busy ? '儲存中…' : '儲存草稿'),
-                                ),
-                              ],
+                                  : (v) => setState(() => _agentId = v),
+                              validator: (v) => v == null ? '請選擇經紀' : null,
                             ),
                           ],
-                        ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _title,
+                            enabled: !_busy,
+                            decoration: const InputDecoration(
+                              labelText: '合約名稱 *',
+                            ),
+                            validator: (v) =>
+                                (v ?? '').trim().isEmpty ? '請輸入合約名稱' : null,
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _terms,
+                            enabled: !_busy,
+                            minLines: 6,
+                            maxLines: 15,
+                            decoration: const InputDecoration(
+                              labelText: '合約條款 *',
+                              alignLabelWithHint: true,
+                            ),
+                            validator: (v) =>
+                                (v ?? '').trim().isEmpty ? '請輸入合約條款' : null,
+                          ),
+                          const SizedBox(height: 16),
+                          ShareInput(
+                            controller: _share,
+                            enabled: !_busy,
+                            validator: (v) => _bps(v ?? '') == null
+                                ? '請輸入 0～100 之間、最多兩位小數的比例'
+                                : null,
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _from,
+                            enabled: !_busy,
+                            decoration: InputDecoration(
+                              labelText: '開始時間 *（台北時間）',
+                              hintText: 'YYYY-MM-DD HH:mm',
+                              suffixIcon: IconButton(
+                                onPressed: _busy ? null : () => _pick(_from),
+                                icon: const Icon(Icons.calendar_today),
+                              ),
+                            ),
+                            validator: (v) =>
+                                _parse(v ?? '') == null ? '請輸入正確的日期與時間' : null,
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _until,
+                            enabled: !_busy,
+                            decoration: InputDecoration(
+                              labelText: '結束時間（選填，台北時間）',
+                              hintText: 'YYYY-MM-DD HH:mm',
+                              suffixIcon: IconButton(
+                                onPressed: _busy ? null : () => _pick(_until),
+                                icon: const Icon(Icons.calendar_today),
+                              ),
+                            ),
+                            validator: (v) =>
+                                (v ?? '').trim().isNotEmpty &&
+                                    _parse(v!) == null
+                                ? '請輸入正確的日期與時間'
+                                : null,
+                          ),
+                          if (_error != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: Text(
+                                _error!,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: 24),
+                          Wrap(
+                            spacing: 12,
+                            children: [
+                              OutlinedButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () => Navigator.pop(context),
+                                child: const Text('取消'),
+                              ),
+                              FilledButton(
+                                onPressed: _busy ? null : _save,
+                                child: Text(_busy ? '儲存中…' : '儲存草稿'),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ),
       ),

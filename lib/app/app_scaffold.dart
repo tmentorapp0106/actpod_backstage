@@ -9,31 +9,53 @@ import 'theme/theme.dart';
 class AppScaffold extends StatelessWidget {
   final String title;
   final Widget child;
-  const AppScaffold({super.key, required this.title, required this.child});
+  final String? location;
+  const AppScaffold({
+    super.key,
+    required this.title,
+    required this.child,
+    this.location,
+  });
 
   @override
   Widget build(BuildContext context) {
+    if (context.dependOnInheritedWidgetOfExactType<_AppScaffoldScope>() !=
+        null) {
+      return child;
+    }
     final isWide = MediaQuery.of(context).size.width >= 1100;
+    final currentLocation =
+        location ??
+        GoRouter.of(context).routerDelegate.currentConfiguration.uri.toString();
 
-    return Scaffold(
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(64),
-        child: _TopBar(title: title),
-      ),
-      drawer: isWide ? null : const _SideNav(),
-      body: Row(
-        children: [
-          if (isWide) const _SideNav(),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-              child: child,
+    return _AppScaffoldScope(
+      child: Scaffold(
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(64),
+          child: _TopBar(title: title),
+        ),
+        drawer: isWide ? null : _SideNav(location: currentLocation),
+        body: Row(
+          children: [
+            if (isWide) _SideNav(location: currentLocation),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                child: child,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+class _AppScaffoldScope extends InheritedWidget {
+  const _AppScaffoldScope({required super.child});
+
+  @override
+  bool updateShouldNotify(_AppScaffoldScope oldWidget) => false;
 }
 
 class _TopBar extends StatelessWidget {
@@ -76,16 +98,11 @@ class _TopBar extends StatelessWidget {
 }
 
 class _SideNav extends StatelessWidget {
-  const _SideNav();
+  const _SideNav({required this.location});
+  final String location;
 
   @override
   Widget build(BuildContext context) {
-    // Imperatively pushed pages do not have their own GoRouterState, but they
-    // still belong to the current GoRouter location.
-    final location = GoRouter.of(
-      context,
-    ).routerDelegate.currentConfiguration.uri.toString();
-
     final items = [
       // _NavItem('故事館', Icons.auto_graph_rounded, '/stories'),
       _NavItem('統計總覽', Icons.bar_chart_rounded, '/statistics'),
@@ -175,7 +192,13 @@ class _SideNav extends StatelessWidget {
                       tileColor: selected
                           ? Color(0xFFFFBC1F).withValues(alpha: .1)
                           : Colors.white,
-                      onTap: () => context.go(it.path),
+                      onTap: () {
+                        final scaffold = Scaffold.maybeOf(context);
+                        if (scaffold?.isDrawerOpen == true) {
+                          scaffold!.closeDrawer();
+                        }
+                        context.go(it.path);
+                      },
                     ),
                   );
                 },
